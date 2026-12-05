@@ -50,6 +50,14 @@ interface TelemetrySnapshot {
   denoise: boolean;
   auto_level: boolean;
   compressor: boolean;
+  de_esser: boolean;
+  room_echo: boolean;
+  de_reverb: boolean;
+  vad_mode: boolean;
+  monitor_mode: boolean;
+  bitrate_kbps: number;
+  voice_active: boolean;
+  stereo_pan: number;
   test_tone: boolean;
   recording: boolean;
   last_recording_path: string;
@@ -78,7 +86,7 @@ export default function App() {
     connected: false,
     transport_mode: "Idle",
     usb_status: "Scanning USB...",
-  hotspot_status: "Direct Hotspot / LAN Ready",
+    hotspot_status: "Direct Hotspot / LAN Ready",
     audio_status: "Initializing audio output...",
     lan_ip: "127.0.0.1",
     udp_port: 49152,
@@ -148,7 +156,6 @@ export default function App() {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle studio grid
     ctx.strokeStyle = "#161D26";
     ctx.lineWidth = 1;
     for (let y = h * 0.25; y < h; y += h * 0.25) {
@@ -189,7 +196,6 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen bg-[#0A0D10] flex flex-col overflow-hidden">
-      {/* Top Studio Header */}
       <header className="bg-[#11161C] border-b border-[#1F2833] px-5 py-3 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-[#0A0D10] border border-[#D8B978]/50 flex items-center justify-center shadow-inner">
@@ -210,7 +216,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Navigation Tabs */}
         <nav className="flex items-center gap-1 bg-[#0A0D10] p-1 rounded-xl border border-[#1F2833]">
           {[
             { id: "console", label: "Console", icon: Activity },
@@ -237,7 +242,6 @@ export default function App() {
           })}
         </nav>
 
-        {/* Live Connection Pill */}
         <div className="flex items-center gap-2">
           <span
             className={`px-2.5 py-1 rounded-full text-[11px] font-mono flex items-center gap-1.5 border ${
@@ -256,13 +260,10 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content Area */}
       <main className="flex-1 p-4 overflow-y-auto min-h-0">
         {activeTab === "console" && (
           <div className="grid grid-cols-12 gap-4 h-full">
-            {/* Left: Main Meter & Output Routing */}
             <div className="col-span-8 flex flex-col gap-3">
-              {/* Output Device Card */}
               <div className="bg-[#11161C] border border-[#1F2833] rounded-xl p-3.5">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[11px] font-mono text-gray-400 uppercase">
@@ -311,7 +312,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Oscilloscope + Live VU */}
               <div className="bg-[#11161C] border border-[#1F2833] rounded-xl p-4 flex-1 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-mono text-gray-400">
@@ -334,7 +334,6 @@ export default function App() {
                   className="w-full h-[120px] bg-[#0A0D10] rounded-lg border border-[#1F2833]"
                 />
 
-                {/* Primary Broadcast Action Bar */}
                 <div className="grid grid-cols-3 gap-2.5">
                   <button
                     onClick={() => invoke("toggle_mute")}
@@ -395,7 +394,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right: Quick QR + Live Diagnostics */}
             <div className="col-span-4 bg-[#11161C] border border-[#1F2833] rounded-xl p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-mono text-gray-400">QUICK PAIR QR</span>
@@ -467,7 +465,6 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* 3-Band EQ Sliders */}
                 <div className="space-y-3 bg-[#0A0D10] border border-[#1F2833] rounded-xl p-3.5">
                   {[
                     { label: "LOW WARMTH (120 Hz)", val: telemetry.eq_low, cmd: "set_eq_low" },
@@ -495,7 +492,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Gain & Noise Gate */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <div className="flex justify-between text-[11px] font-mono mb-1">
@@ -536,7 +532,11 @@ export default function App() {
                 <div className="flex justify-between text-[11px] font-mono mb-1">
                   <span className="text-gray-400">STEREO PANNING (L / CENTER / R)</span>
                   <span className="text-[#D8B978]">
-                    {telemetry.stereo_pan === 0 ? "CENTER" : telemetry.stereo_pan < 0 ? `L ${Math.abs(telemetry.stereo_pan)}%` : `R ${telemetry.stereo_pan}%`}
+                    {telemetry.stereo_pan === 0
+                      ? "CENTER"
+                      : telemetry.stereo_pan < 0
+                      ? `L ${Math.abs(telemetry.stereo_pan)}%`
+                      : `R ${telemetry.stereo_pan}%`}
                   </span>
                 </div>
                 <input
@@ -551,7 +551,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right: DSP Modules */}
             <div className="col-span-5 bg-[#11161C] border border-[#1F2833] rounded-xl p-4 flex flex-col gap-3">
               <h2 className="text-xs font-mono text-[#D8B978] uppercase flex items-center gap-2">
                 <Cpu className="w-4 h-4" /> Real-Time Processors
@@ -682,7 +681,7 @@ export default function App() {
                             const status = await invoke<string>("toggle_windows_hotspot", { enable: false });
                             setFwMsg(status);
                           }}
-                          className="px-2 py-1 rounded bg-[#11161C] border border-[#1F2833] text-gray-300 font-mono text-[10px] hover:text-white"
+                          className="px-2.5 py-1 rounded bg-[#11161C] border border-[#1F2833] text-gray-300 font-mono text-[10px] hover:text-white"
                         >
                           STOP
                         </button>
@@ -692,7 +691,7 @@ export default function App() {
                             const ips = await invoke<string[]>("list_lan_ips");
                             setLanIps(ips);
                           }}
-                          className="px-2 py-1 rounded bg-[#11161C] border border-[#1F2833] text-[#D8B978] font-mono text-[10px]"
+                          className="px-2.5 py-1 rounded bg-[#11161C] border border-[#1F2833] text-[#D8B978] font-mono text-[10px]"
                         >
                           REFRESH IP
                         </button>
@@ -809,7 +808,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Bottom Telemetry Strip */}
       <footer className="bg-[#11161C] border-t border-[#1F2833] px-5 py-2 flex items-center justify-between text-[11px] font-mono shrink-0">
         <div className="flex items-center gap-4">
           <span className="text-[#10B981]">
@@ -820,7 +818,9 @@ export default function App() {
           </span>
           <span className="text-gray-300">LOSS: {telemetry.loss_pct.toFixed(1)}%</span>
           <span className="text-gray-400">RATE: {telemetry.bitrate_kbps.toFixed(0)} kbps</span>
-          <span className={telemetry.voice_active ? "text-[#10B981]" : "text-gray-500">VAD: {telemetry.voice_active ? "VOICE" : "IDLE"}</span>
+          <span className={telemetry.voice_active ? "text-[#10B981]" : "text-gray-500"}>
+            VAD: {telemetry.voice_active ? "VOICE" : "IDLE"}
+          </span>
         </div>
         <span className="text-gray-400 flex items-center gap-1">
           <ShieldCheck className="w-3.5 h-3.5 text-[#D8B978]" /> Bigsheri Studio • Caliber Engine v4.0
